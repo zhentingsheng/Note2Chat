@@ -7,8 +7,8 @@ conda activate vllm
 export PYTHONPATH=./src
 
 base_model_path=models/Qwen2.5-7B-Instruct
-adapter_path=adapters/my_single_turn_qwen2.5_7b_sft_sampling
-merged_model_path=models/my_single_turn_qwen2.5_7b_sft_sampling
+adapter_path=adapters/my_single_turn_qwen2.5_7b_sft
+merged_model_path=models/my_single_turn_qwen2.5_7b_sft
 
 python src/merge_adapter.py --base_model_path $base_model_path --adapter_path $adapter_path --merged_model_path $merged_model_path
 

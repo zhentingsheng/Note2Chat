@@ -52,6 +52,7 @@ COMMON_SIMULATOR_KWARGS: Dict[str, object] = {
 }
 
 EXPERIMENT_REPORT_DIR = 'reports'
+os.makedirs(EXPERIMENT_REPORT_DIR, exist_ok=True)
 
 @dataclass(slots=True)
 class Experiment:
@@ -63,6 +64,7 @@ class Experiment:
     lora_path: Optional[str] = None
     test_set_paths: List[str] = field(default_factory=lambda: TEST_SET_PATHS.copy())  
     output_dir: Optional[str] = None
+    max_turn: Optional[int] = None  # overrides COMMON_SIMULATOR_KWARGS
 
 sentence_evaluator = SentenceEvaluator(
     conv_key='conv_inference',
@@ -85,6 +87,8 @@ evaluation_summary = EvaluationSummary(
 def run_experiment(exp: Experiment) -> None:
     """Build a simulator and launch a dataset batch run."""
     kwargs = COMMON_SIMULATOR_KWARGS | {"turn_mode": exp.turn_mode}
+    if exp.max_turn is not None:
+        kwargs["max_turn"] = exp.max_turn
 
     exp.output_dir = f'{RESULTS_DIR}/{exp.name}'
 

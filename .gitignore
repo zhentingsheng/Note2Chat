@@ -10,3 +10,4 @@ temp*
 wandb/*
 reports/*
 results/*
+logs/*

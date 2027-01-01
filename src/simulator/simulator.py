@@ -149,7 +149,7 @@ class SimulatorBase:
                     if i == 0:
                         print('doctor:', doctor_reply)
                     conversation_history_doctor[i].append({"role": "assistant", "content": doctor_reply})
-                    next_action = doctor_reply.split('</think>')[-1]
+                    next_action = doctor_reply.split('</think>')[-1].replace('\n', '')
 
                     conversation_history_patient[i].append({"role": "user", "content": next_action})
                     if self.finished_conversation(index, next_action):

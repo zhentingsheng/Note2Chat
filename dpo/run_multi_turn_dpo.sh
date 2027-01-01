@@ -7,8 +7,8 @@ conda activate vllm
 export PYTHONPATH=./src
 
 base_model_path=models/Qwen2.5-7B-Instruct
-adapter_path=adapters/my_multi_turn_qwen2.5_7b_sft_sampling
-merged_model_path=models/my_multi_turn_qwen2.5_7b_sft_sampling
+adapter_path=adapters/my_multi_turn_qwen2.5_7b_sft
+merged_model_path=models/my_multi_turn_qwen2.5_7b_sft
 
 python src/merge_adapter.py --base_model_path $base_model_path --adapter_path $adapter_path --merged_model_path $merged_model_path
 
@@ -54,7 +54,7 @@ fi
 note2chat_dir=/home
 
 dataset_dir=$TARGET
-model_name=$note2chat_dir/Note2Chat/models/my_multi_turn_qwen2.5_7b_sft_sampling
+model_name=$note2chat_dir/Note2Chat/models/my_multi_turn_qwen2.5_7b_sft
 trainset_name=multi_turn
 each_note_max_samples=1
 

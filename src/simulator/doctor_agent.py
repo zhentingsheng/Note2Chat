@@ -1,3 +1,6 @@
+import os
+
+from huggingface_hub import snapshot_download
 from transformers import AutoTokenizer
 from vllm import LLM, SamplingParams
 from vllm.lora.request import LoRARequest
@@ -23,6 +26,9 @@ class DoctorAgent:
             n=sampling
         )
         self.exp_name = exp_name
+        # lora_path is a local directory or a Hugging Face repo ID
+        if lora_path and not os.path.isdir(lora_path):
+            lora_path = snapshot_download(lora_path)
         self.lora_path = lora_path
         self.max_turn = max_turn
         # self.ddx_tag = '"{"preliminary_diagnoses":'
