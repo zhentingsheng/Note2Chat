@@ -4,10 +4,22 @@ import openai
 import os
 from concurrent.futures import ThreadPoolExecutor
 
-OPENAI_API_KEY = os.getenv('OPENAI_API_KEY')
-client = openai.OpenAI(api_key=OPENAI_API_KEY)
+# Number of parallel requests to the local patient / judge model
+LOCAL_MAX_WORKERS = int(os.getenv('LOCAL_MAX_WORKERS', 5))
+
+LOCAL_HOST = f"http://localhost:{os.getenv('PATIENT_PORT', 8001)}"
+
+_client = None
+
+def get_openai_client():
+    """Created on first use, so that local models can run without an API key."""
+    global _client
+    if _client is None:
+        _client = openai.OpenAI(api_key=os.getenv('OPENAI_API_KEY'))
+    return _client
 
 def call_gpt_server(convo, model, max_tokens=512, depth_limit=3):
+    client = get_openai_client()
     try:
         if model == "o4-mini":
             response = client.chat.completions.create(
@@ -62,7 +74,7 @@ def batch_call_gpt_server(
 
     return results
 
-def call_open_llm_api(convo, model="Qwen/Qwen2.5-32B-Instruct-GPTQ-Int8", max_tokens=2048, depth_limit=3, host="http://localhost:8001"):
+def call_open_llm_api(convo, model="Qwen/Qwen2.5-32B-Instruct-GPTQ-Int8", max_tokens=2048, depth_limit=3, host=LOCAL_HOST):
     url = f"{host}/v1/chat/completions"
 
     payload = {
@@ -77,7 +89,7 @@ def call_open_llm_api(convo, model="Qwen/Qwen2.5-32B-Instruct-GPTQ-Int8", max_to
     headers = {"Content-Type": "application/json"}
 
     try:
-        response = requests.post(url, headers=headers, json=payload, timeout=60)
+        response = requests.post(url, headers=headers, json=payload, timeout=120)
         response.raise_for_status()
         result = response.json()
 
@@ -97,8 +109,8 @@ def call_open_llm_api(convo, model="Qwen/Qwen2.5-32B-Instruct-GPTQ-Int8", max_to
 def batch_call_open_llm_api(
     convos, 
     max_tokens=512, 
-    host="http://localhost:8001", 
-    max_workers=5,
+    host=LOCAL_HOST, 
+    max_workers=LOCAL_MAX_WORKERS,
     model="Qwen/Qwen2.5-32B-Instruct-GPTQ-Int8",
     depth_limit=3
 ):
