@@ -7,6 +7,17 @@ This repository includes the code for AAAI26 Paper:
 ## Overview
 ![](assets/Note2Chat.jpg)
 
+## Models
+
+| Model | Setting | Hugging Face |
+|---|---|---|
+| **Note2Chat-ST** | Single-turn reasoning | [youngzhou12/Note2Chat-ST](https://huggingface.co/youngzhou12/Note2Chat-ST) |
+| **Note2Chat-MT** | Multi-turn | [youngzhou12/Note2Chat-MT](https://huggingface.co/youngzhou12/Note2Chat-MT) |
+
+Both are rank-16 LoRA adapters for [Qwen2.5-7B-Instruct](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct). Each one combines the SFT and DPO updates, so no merging is needed. The models are for research use only and must not be used for clinical care.
+
+To reproduce the results in the paper, see [Reproduce the paper results](#reproduce-the-paper-results).
+
 ## Dataset
 The Note2Chat dataset has been submitted to PhysioNet and is presently under review. 
 
@@ -102,6 +113,42 @@ Using the provided note IDs, extract the following key clinical information from
         └── notes.csv
     ```
 
+## Reproduce the paper results
+
+This evaluates the released models on the 500 test cases. No training and no OpenAI API key are needed. It uses three GPUs: two for the Qwen2.5-32B patient agent and judge, and one for the Note2Chat doctor.
+
+**1. Models.** Download the two Qwen models (step 4 above) into `models/`. The Note2Chat adapters are downloaded from Hugging Face automatically, or read from `adapters/Note2Chat-ST` and `adapters/Note2Chat-MT` if those folders exist.
+
+**2. Data.** The test cases are derived from MIMIC-IV, so they cannot be shared here and are only available through PhysioNet. Place the Note2Chat dataset files as follows:
+
+```
+data/
+├── note_ids/testset_note_ids.csv          # included in this repository
+├── gpt_dialogues/<note_id>.json           # test cases
+└── processed/
+    ├── hpi_sentences.jsonl
+    ├── hpi_sentence_categories.json
+    └── chief_complaint_hit_sentences/<note_id>.json
+```
+
+Until the dataset is available, these files can be regenerated from MIMIC-IV with `scripts/preprocessing.sh` and `scripts/dialogue_synthesis.sh` (this step does need an OpenAI API key). Regenerated cases will differ slightly from the ones used in the paper.
+
+**3. Run.**
+
+```bash
+conda activate vllm
+PATIENT_GPUS=0,1 DOCTOR_GPU=2 bash scripts/reproduce_note2chat.sh
+```
+
+Dialogues are saved to `results/`, summaries to `reports/`, and the scores are printed next to the paper's:
+
+| Model | Recall | Precision | F1 | Top-1 | Turns |
+|---|---|---|---|---|---|
+| Note2Chat-ST | 46.2 | 54.5 | 46.1 | 70.0 | 17.3 |
+| Note2Chat-MT | 55.4 | 41.8 | 43.8 | 62.0 | 27.5 |
+
+Responses are sampled at temperature 0.7, so expect small differences between runs. An interrupted run continues where it stopped. To start again, delete `results/Note2Chat-ST` and `results/Note2Chat-MT`. Set `PATIENT_PORT` if port 8001 is already in use, and `LOCAL_MAX_WORKERS` (default 5) higher to send more parallel requests to the patient model.
+
 ## Experiment Scripts
 
 Once your environment is set up, you can run the experiments:
@@ -156,6 +203,17 @@ bash sft/single_turn_sft_gpt_sampling.sh
 bash scripts/single_turn_sampling.sh
 bash scripts/single_turn_sampling_eval.sh
 bash dpo/run_single_turn_dpo.sh
+```
+
+#### 2.3 How the released models were built
+
+The released models apply DPO on top of the **first-stage SFT** model: the SFT adapter is merged into Qwen2.5-7B-Instruct, and the DPO adapter is trained on the result. To train this way, set `adapter_path` in `dpo/run_multi_turn_dpo.sh` and `dpo/run_single_turn_dpo.sh` to the first-stage SFT adapter. The two adapters are then combined into one:
+
+```bash
+python src/combine_adapters.py \
+    --sft_adapter adapters/<sft_adapter> \
+    --dpo_adapter adapters/<dpo_adapter>/output \
+    --output adapters/Note2Chat-ST
 ```
 
 ### 3. Run Evaluation
